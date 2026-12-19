@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Faceit Big Lobby",
+  "version": "0.1.0",
+  "description": "Ein Klick: Big Lobby erstellen und alle Party-Mitglieder einladen.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.faceit.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
