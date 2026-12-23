@@ -53,7 +53,6 @@ function clubsSection() {
 // ---- Clubs über Faceits eigene Schnittstelle lesen (im Hintergrund, ohne Fenster zu öffnen) ----
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Bekannte Nutzer (Nickname in Kleinbuchstaben -> Nutzer-ID). Wird nur verwendet, wenn der Nickname zur Seite passt.
-const KNOWN_USERS = { "taizennn": "b9c4bd8d-7a71-4c0e-8f35-ff7444fe41db" };
 let lastApiFetch = 0;
 
 // Eigener Nickname: Profil-Link bzw. Name unten links in der Seitenleiste
@@ -74,7 +73,6 @@ function myNickname() {
 
 async function getMyGuid() {
   const nick = myNickname();
-  if (nick && KNOWN_USERS[nick.toLowerCase()]) return { nick, guid: KNOWN_USERS[nick.toLowerCase()] };
   const cached = localStorage.getItem("bigLobbyUserGuid"), cachedNick = localStorage.getItem("bigLobbyUserNick");
   if (cached && GUID_RE.test(cached) && (!nick || cachedNick === nick)) return { nick: cachedNick, guid: cached };
   if (!nick) return null;
