@@ -1,14 +1,24 @@
 {
   "manifest_version": 3,
-  "name": "Faceit Big Lobby",
+  "name": "Convert Lobby – EloBrothers",
   "version": "0.1.0",
-  "description": "Ein Klick: Big Lobby erstellen und alle Party-Mitglieder einladen.",
-  "permissions": ["storage"],
+  "description": "Ein Klick: Lobby erstellen und alle Party-Mitglieder einladen.",
+  "permissions": [
+    "storage",
+    "debugger"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://www.faceit.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.faceit.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
 }
