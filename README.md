@@ -6,6 +6,10 @@ Chrome extension (Manifest V3) for faceit.com (CS2). Adds a floating **CONVERT L
 2. opens the chosen club's Parties page and creates a new party (skill level, verification, voice, party finder),
 3. invites the previous players and optionally makes a chosen player party leader.
 
+## Screenshot
+
+<img src="docs/screenshot.png" alt="Convert Lobby settings menu" width="270">
+
 ## Install
 
 1. Open `chrome://extensions` and enable **Developer mode**.
