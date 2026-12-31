@@ -6,9 +6,10 @@
 const roomId = () => (location.pathname.match(/\/room\/([\w-]+)/) || [])[1] || null;
 const isCs2Room = () => /\/cs2\/room\//i.test(location.pathname);
 
-const DATA_STORE = "convertLobbyData1";
-const DATA_TIME = { last: 60 * 60 * 1000, total: 10 * 60 * 1000, country: 24 * 60 * 60 * 1000 };    // so lange gilt ein Wert
+const DATA_STORE = "convertLobbyData2";
+const DATA_TIME = { last: 10 * 60 * 1000, mine: 10 * 60 * 1000, older: 10 * 60 * 1000, total: 10 * 60 * 1000, country: 24 * 60 * 60 * 1000 };    // so lange gilt ein Wert
 const LOAD_TRIES = 3;
+const OLDER_PAGES = 2;                    // mehr nicht, sonst bremst Faceit
 const MATCH_TRIES = 30;                    // pro Matchroom, danach nicht mehr fragen
 
 let storedMatches = [], playerData = new Map();    // [[Matchroom, Match]]; "last:<Spieler-ID>" -> { value, time }
@@ -32,7 +33,7 @@ function storeData() {
 // ---- Schalter im Menü am Symbol unter "Overlay" ----
 
 // Alle an, wenn nichts gespeichert ist. Bis der gespeicherte Stand da ist, gelten sie als aus, damit nichts kurz aufblitzt.
-const switches = { playerFlags: false, totalMatches: false, avgKills: false, avgDamage: false, winRateHover: false, winRateList: false };
+const switches = { playerFlags: false, totalMatches: false, avgKills: false, avgDamage: false, playedWith: false, winRateHover: false, winRateList: false };
 
 function setSwitches(saved) {
   Object.assign(switches, saved);
@@ -92,14 +93,31 @@ async function loadMatch() {
 
 // ---- Werte der Spieler ----
 
+// 30 Matches (5v5), neueste zuerst: Seite 0 sind die letzten 30, Seite 1 die 30 davor.
+// Faceit erlaubt 40 Abfragen in 10 Sekunden und beantwortet sie nur mit size=30.
+async function readMatches(id, page) {
+  const res = await fetch("/api/stats/v1/stats/time/users/" + id + "/games/cs2?page=" + page + "&size=30&game_mode=5v5", { credentials: "include" });
+  const matches = res.ok ? await res.json() : null;
+  if (!Array.isArray(matches)) throw new Error("Statistik, Antwort " + res.status);
+  return matches.slice(0, 30);
+}
+// Welches Match, in welchem Team und wann
+const matchKey = (m) => ({ match: m.matchId, round: m.matchRound, team: m.teamId, date: m.date });
+
 const LOADERS = {
-  // Die letzten 30 Matches (5v5), neueste zuerst. Faceit erlaubt 40 Abfragen in 10 Sekunden und beantwortet sie nur mit size=30.
-  // Faceits Feldnummern: i1 = Map, i6 = Kills, i10 = gewonnen, i12 = gespielte Runden, i20 = Schaden
-  last: async (id) => {
-    const res = await fetch("/api/stats/v1/stats/time/users/" + id + "/games/cs2?page=0&size=30&game_mode=5v5", { credentials: "include" });
-    const matches = res.ok ? await res.json() : null;
-    if (!Array.isArray(matches)) throw new Error("Statistik, Antwort " + res.status);
-    return matches.slice(0, 30).map(({ i1, i6, i10, i12, i20 }) => ({ i1, i6, i10, i12, i20 }));
+  // Die letzten 30 Matches. Faceits Feldnummern: i1 = Map, i6 = Kills, i10 = gewonnen, i12 = gespielte Runden, i20 = Schaden
+  last: async (id) => (await readMatches(id, 0)).map((m) => ({ i1: m.i1, i6: m.i6, i10: m.i10, i12: m.i12, i20: m.i20, ...matchKey(m) })),
+  // Die eigenen Matches davor (playedwith.js)
+  mine: async (id) => (await readMatches(id, 1)).map((m) => ({ i1: m.i1, i10: m.i10, ...matchKey(m) })),
+  // Ältere Matches eines Spielers, so weit zurück wie nötig (playedwith.js)
+  older: async (id) => {
+    const found = [];
+    for (let page = 1; page <= OLDER_PAGES; page++) {
+      const matches = await readMatches(id, page);
+      found.push(...matches.map(matchKey));
+      if (matches.length < 30 || matches[29].date <= oldestMine()) break;
+    }
+    return found;
   },
   // Anzahl aller Matches, leer ohne Statistik. Faceits Feldnummer: m1 = Matches
   total: async (id) => {
@@ -151,7 +169,7 @@ async function loadPlayer(kind, id) {
 function loadPlayers() {
   const kinds = switches.playerFlags ? ["country"] : [];
   if (isCs2Room()) {
-    if (switches.avgKills || switches.avgDamage || switches.winRateHover || switches.winRateList) kinds.push("last");
+    if (switches.avgKills || switches.avgDamage || switches.winRateHover || switches.winRateList || switches.playedWith) kinds.push("last");
     if (switches.totalMatches) kinds.push("total");
   }
   for (const kind of kinds) for (const id of room.ids.values()) loadPlayer(kind, id);

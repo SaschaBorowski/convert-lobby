@@ -1,5 +1,5 @@
 // Menü am Symbol in der Chrome-Leiste. Jede Option liegt unter ihrer id in chrome.storage.local.
-const DEFAULTS = { autoAccept: false, autoCopyIp: false, playerFlags: true, totalMatches: true, avgKills: true, avgDamage: true, playerNotes: true,
+const DEFAULTS = { autoAccept: false, autoCopyIp: false, playerFlags: true, totalMatches: true, avgKills: true, avgDamage: true, playedWith: true, playerNotes: true,
   winRateHover: true, winRateList: true, mapTextsOn: true };
 // Map Positions: ein Text pro Map. Der Schlüssel ist der Map-Name von Faceit ohne "de_".
 const MAPS = { dust2: "Dust 2", mirage: "Mirage", nuke: "Nuke", ancient: "Ancient", inferno: "Inferno", anubis: "Anubis", cache: "Cache", overpass: "Overpass" };
@@ -38,12 +38,24 @@ document.querySelectorAll(".back").forEach((button) => {
 });
 
 // What's new: dieselben Punkte wie im Logo-Button auf Faceit (news.js). Der Punkt daneben bleibt, bis man sie gesehen hat.
-NEWS.items.forEach((key) => {
-  const item = document.createElement("li");
-  item.dataset.say = key;
-  document.getElementById("newsItems").append(item);
+// Neueste zuerst und aufgeklappt, ältere zum Aufklappen.
+const newsEntries = NEWS.map((entry, i) => {
+  const box = document.getElementById("newsEntry").content.cloneNode(true).firstElementChild;
+  box.open = i === 0;
+  box.querySelector("small").textContent = "v" + entry.version;
+  box.querySelector("ul").append(...entry.items.map((key) => {
+    const item = document.createElement("li");
+    item.dataset.say = key;
+    return item;
+  }));
+  document.getElementById("newsList").append(box);
+  return { entry, box };
 });
-chrome.storage.local.get("news").then(({ news }) => { document.getElementById("newsDot").hidden = news !== NEWS.version; });
+chrome.storage.local.get("news").then(({ news }) => {
+  const unread = unreadNews(news);
+  document.getElementById("newsDot").hidden = !unread.length;
+  newsEntries.forEach(({ entry, box }) => { box.querySelector(".dot").hidden = !unread.includes(entry); });
+});
 document.querySelector('[data-page="newsPanel"]').addEventListener("click", () => {
   document.getElementById("newsDot").hidden = true;
   chrome.storage.local.remove("news").catch(() => {});
@@ -62,7 +74,7 @@ onLanguage(() => {
   document.documentElement.dir = uiDir();
   languageBox.value = TEXTS[langChoice] ? langChoice : "auto";
   translate(document);
-  document.getElementById("newsVersion").textContent = "v" + NEWS.version + " · \u2068" + sayDate(NEWS.date, "long") + "\u2069";
+  newsEntries.forEach(({ entry, box }) => { box.querySelector(".date").textContent = sayDate(entry.date, "long"); });
   document.body.classList.add("lang");
 });
 

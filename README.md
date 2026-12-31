@@ -40,19 +40,23 @@ You can follow each step at the logo button. Hover it to choose your club and ch
 
 <img src="docs/player-notes.png" alt="Private note on a player in the matchroom" width="100%">
 
-Add a note right below any other player. It shows up again, with its date, when you meet them in a later match. Only you can see it.
+Add a short note (up to 50 characters) right below any other player. It shows up again, with its date, when you meet them in a later match. Only you can see it.
 
 ### The matchroom, made clear
 
 <img src="docs/matchroom.png" alt="Matchroom with stats, flags, party lines, Elo and notes" width="100%">
 
 - **Total matches, average kills** and **damage per round (ADR)**, coloured from red to green
+- **Played before:** an icon shows how many of your last 50 matches you played with or against a player. Hover over it for map, date and result.
 - **Country flags** next to the player names
 - **Coloured party lines** that show who queued together
+- **Elo** of each player below the level, also for players who left
 - **Average Elo** of both teams and the difference between them
 - **Elo estimate** for a win or a loss, and your actual change after the match
 
 Average kills and ADR cover the last 30 matches.
+
+The **Match History** entry in FACEIT's left sidebar takes you straight to your own matches.
 
 ### Know your best map
 
@@ -81,7 +85,7 @@ Auto-accept and auto-copy are off until you switch them on. Click the extension 
 
 1. Download the new ZIP and replace the files in **the same folder**.
 2. Click the reload arrow of the extension on `chrome://extensions`.
-3. Reload faceit.com.
+3. Reload faceit.com. After bigger updates, the logo button shows you what is new. You can read all patch notes under **What's new** in the extension menu.
 
 > [!IMPORTANT]
 > Do not remove the extension and do not load it from another folder. Your player notes would be missing.

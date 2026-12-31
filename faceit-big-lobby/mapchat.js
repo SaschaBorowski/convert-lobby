@@ -8,7 +8,7 @@ const MAP_EDIT_PAUSE = 3000;               // so lange nach dem letzten Tippen i
 
 let mapTexts = {};                         // "dust2" -> Text
 let mapTextsOn = false;                    // Schalter im Menü, wird unten geladen
-let mapRoom = null, mapDone = false, mapMember = false, mapTries = 0, mapPause = 0, mapEdited = 0;
+let mapRoom = null, mapDone = false, mapMember = false, mapTries = 0, mapRejected = 0, mapPause = 0, mapEdited = 0;
 let mapVoting = null, mapBusy = false, mapScan = 0, mapTimer = 0;
 
 let mapUser = null;                        // eigene Spieler-ID, ändert sich nicht
@@ -49,6 +49,20 @@ async function votedMap(id) {
   } catch (e) { return null; }               // dann eben über die Match-Daten
 }
 
+// Fragt die Abstimmung gut eine halbe Sekunde lang alle 0,2 s ab, ohne auf langsame Antworten zu warten. Fertig, sobald die Map feststeht.
+function watchVote(id) {
+  return new Promise(async (found) => {
+    const asked = [];
+    let known = false;
+    for (let i = 0; i < 3 && !known && roomId() === id; i++) {
+      asked.push(votedMap(id).then((map) => { if (map) { known = true; found(map); } }));
+      await steadyWait(200);
+    }
+    await Promise.all(asked);
+    found(null);
+  });
+}
+
 // "de_dust2" -> "dust2", auch für Varianten wie "de_ancient_night"
 function mapKey(names) {
   const short = names.map((name) => String(name).toLowerCase().replace(/^[a-z]+_/, "").replace(/\s+/g, ""));
@@ -61,6 +75,8 @@ async function readJson(url) {
   if (!res.ok) throw new Error("Antwort " + res.status);
   return (await res.json()).payload || {};
 }
+
+const readMe = async () => mapUser = (await readJson("/api/users/v1/sessions/me")).id;
 
 // Nur der Team-Chat hat diesen Knopf zum Einklappen. Daran erkennt man ihn in jeder Sprache, der Chat für alle wird nie angefasst.
 const teamChatToggle = () => document.querySelector('[class*="ChatSection__TeamCollapseButton"]');
@@ -144,7 +160,7 @@ async function typeIntoTeamChat(id, text) {
   // Beim Absenden leert Faceit das Feld sofort. Steht der Text noch da, kam Enter zu früh.
   if (input.value.trim() === written) pressEnter();
   const left = await waitUntil(() => !input.value.trim(), 3000);
-  if (left) await steadyWait(6000);  // lehnt Faceit ab, steht der Text nach ein paar Sekunden wieder im Feld
+  if (left) await waitUntil(() => input.value.trim() === written, 6000);    // lehnt Faceit ab, steht der Text bald wieder im Feld
   if (input.value.trim() !== written) return true;
   setNativeValue(input, "");
   await markSent(id, false);
@@ -159,7 +175,7 @@ async function checkMapText() {
   mapScan = Date.now();
   const id = isCs2Room() && hasMapTexts() && roomId();
   if (!id) return;
-  if (id !== mapRoom) { mapRoom = id; mapDone = mapMember = false; mapTries = mapPause = 0; }
+  if (id !== mapRoom) { mapRoom = id; mapDone = mapMember = false; mapTries = mapRejected = mapPause = 0; }
   if (mapBusy || mapDone || Date.now() < mapPause) return;
   mapBusy = true;
   const finish = () => { if (mapRoom === id) mapDone = true; };
@@ -168,18 +184,22 @@ async function checkMapText() {
     const wait = mapEdited + MAP_EDIT_PAUSE - Date.now();
     if (wait > 0) return again(wait);
     if ((await readSent()).includes(id)) return finish();
-    const vote = mapVoting === id ? votedMap(id) : null;    // während der Mapwahl beides gleichzeitig abfragen
-    const match = await readJson("/api/match/v2/match/" + id);
+    // Während der Mapwahl beides gleichzeitig abfragen und nehmen, was die Map zuerst nennt
+    const vote = mapVoting === id && mapMember ? watchVote(id) : null;
+    const loaded = readJson("/api/match/v2/match/" + id);
+    if (!mapMember && !mapUser) readMe().catch(() => {});    // gleich mitladen, unten wird sie gebraucht
+    const match = await (vote ? Promise.race([loaded, vote.then((map) => map ? { state: "VOTING", voted: map } : loaded)]) : loaded);
+    mapTries = Math.min(mapTries, mapRejected);    // Faceit antwortet wieder
     if (match.state === "VOTING") mapVoting = id;
     if (!MAP_WAIT_STATES.includes(match.state) && !MAP_SEND_STATES.includes(match.state)) return finish();
     if (!mapMember) {
-      const me = mapUser = mapUser || (await readJson("/api/users/v1/sessions/me")).id;
+      const me = mapUser || await readMe();
       const players = Object.values(match.teams || {}).flatMap((t) => [...(t.roster || []), ...(t.substitutes || []), ...(t.coaches || [])]);
       if (players.length && !players.some((p) => p.id === me)) return finish();    // nur Zuschauer
       mapMember = true;
     }
-    const map = pickedMap(match) || (match.state === "VOTING" ? await (vote || votedMap(id)) : null);
-    if (!map || !MAP_SEND_STATES.includes(match.state)) return again(match.state === "SCHEDULED" ? 30000 : match.state === "VOTING" ? 300 : 1000);
+    const map = match.voted || pickedMap(match) || (match.state === "VOTING" ? await (vote || votedMap(id)) : null);
+    if (!map || !MAP_SEND_STATES.includes(match.state)) return again(match.state === "SCHEDULED" ? 5000 : match.state === "VOTING" ? 0 : 400);
     const key = mapKey(map);
     const text = (mapTexts[key] || "").trim();
     if (!text) return finish();
@@ -191,11 +211,11 @@ async function checkMapText() {
     });
     if (sent === "already") return finish();
     if (sent) { finish(); showMapTextSent(); return; }
-    if (sent === false && ++mapTries >= 10) return finish();
-    again(sent === false ? 3000 : 1000);
+    if (sent === false && (mapTries = ++mapRejected) >= 10) return finish();
+    again(sent === false ? 1000 : 400);
   } catch (e) {
     if (++mapTries >= 10) return finish();
-    again(Math.min(1000 * 2 ** mapTries, 15000));
+    again(Math.min(150 * 2 ** mapTries, 15000));    // 0,3 s, 0,6 s, 1,2 s …
   } finally {
     mapBusy = false;
     if (roomId() !== id) setTimeout(checkMapText, 0);    // inzwischen ein anderer Matchroom offen
@@ -207,6 +227,9 @@ const mapObserver = new MutationObserver(() => {
   if (mapTimer || !isCs2Room() || (mapDone && roomId() === mapRoom)) return;
   mapTimer = setTimeout(() => { mapTimer = 0; checkMapText(); }, Math.max(0, 500 - (Date.now() - mapScan)));
 });
+
+// Beim Wechsel in einen Matchroom sofort anfangen
+if (window.navigation) navigation.addEventListener("currententrychange", () => { if (roomId() !== mapRoom) checkMapText(); });
 
 function setMapTexts(texts) {
   mapTexts = texts || {};

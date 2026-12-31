@@ -26,6 +26,24 @@
 [data-lobby-row="wide"] > .convert-lobby-total { overflow: visible; }
 /* Ohne Matches unter dem Namen: Name auf halber Höhe neben den beiden Werten */
 [data-lobby-row="wide"] > :first-child:nth-last-child(2):not(:has(+ .convert-lobby-total)) { grid-row: 1 / span 2; }
+/* Beim Überfahren tauscht Faceit Elo und Level gegen drei breitere Knöpfe (Liken, Blocken, Melden). Elo und Level behalten hier
+   unsichtbar ihren Platz, damit Avg. Kills und ADR stehen bleiben. Die Knöpfe liegen darüber, auf der Farbe der überfahrenen Karte. */
+[class*="EndSlotContainer"][data-has-report-actions="true"] { position: relative; }
+[data-has-report-actions="true"] > [class*="ReportOptionsContainer"] {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  align-items: center;
+  background: #242424;
+}
+@media (hover: hover) and (pointer: fine) {
+  [class*="StyledListContentPlayer"]:hover [data-has-report-actions="true"] > :not([class*="ReportOptionsContainer"]) {
+    display: flex !important;
+    visibility: hidden;
+  }
+}
 /* Schmale Karte: nur Name und darunter die Werte in einer Zeile */
 [data-lobby-row="narrow"] > .convert-lobby-total { display: none; }
 .convert-lobby-stats b { font-weight: 600; }

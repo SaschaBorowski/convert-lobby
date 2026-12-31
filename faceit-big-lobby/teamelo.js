@@ -58,7 +58,7 @@ async function readEloUser() {
     const res = await fetch("/api/users/v1/sessions/me", { credentials: "include" });
     eloUser = res.ok ? ((await res.json()).payload || {}).id || null : null;
   } catch (e) { /* beim nächsten Versuch */ }
-  if (eloUser) { eloBusy = false; eloMatch = null; checkTeamElo(); }
+  if (eloUser) { eloBusy = false; eloMatch = null; checkTeamElo(); showSoon(); }
   else setTimeout(() => { eloBusy = false; checkTeamElo(); }, 3000);
 }
 

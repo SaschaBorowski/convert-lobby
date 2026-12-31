@@ -993,7 +993,7 @@ function fitButton(btn) {
   if (btn.classList.contains("news")) {
     const notes = btn.querySelector(".notes");
     btn.style.width = notes.offsetWidth + 2 + "px";
-    btn.style.height = Math.min(notes.scrollHeight + 2, document.documentElement.clientHeight - 2 * EDGE) + "px";
+    btn.style.height = Math.min(notes.scrollHeight + 2, 520, document.documentElement.clientHeight - 2 * EDGE) + "px";
     return;
   }
   const view = btn.querySelector(btn.classList.contains("busy") ? ".status" : btn.classList.contains("open") ? ".name" : ".mark");
@@ -1389,14 +1389,16 @@ function addButton() {
       /* Patch Notes nach einem Update */
       .btn.news { cursor: default; background: #0b1020; border-color: #34425f; border-radius: 10px; }
       .notes { display: block; height: auto; max-height: 100%; width: min(320px, 100vw - 18px); padding: 16px; overflow-y: auto; scrollbar-width: thin;
-        scrollbar-color: #34425f transparent; pointer-events: none; font: 13px/1.45 Inter, "Segoe UI", Arial, sans-serif; text-align: start; }
+        scrollbar-color: #34425f transparent; overscroll-behavior: contain; pointer-events: none; font: 13px/1.45 Inter, "Segoe UI", Arial, sans-serif; text-align: start; }
       .btn.news .notes { pointer-events: auto; }
       .notes b, .notes small, .notes i { display: block; font-style: normal; }
       .notes b { font-size: 16px; font-weight: 600; line-height: 1.3; }
       .notes small { margin: 2px 0 12px; font-size: 12px; color: #a3adc2; }
+      .notes i + small { margin-top: 14px; padding-top: 12px; border-top: 1px solid #1f2942; }      /* älterer Eintrag */
       .notes i { position: relative; margin: 8px 0; padding-inline-start: 14px; color: #dbe1ee; overflow-wrap: anywhere; }
       .notes i::before { content: ""; position: absolute; inset-inline-start: 0; top: .55em; width: 5px; height: 5px; border-radius: 50%; background: #8ea2d0; }
-      .ok { display: block; margin-top: 14px; padding: 8px 12px; background: #1b2742; border: 1px solid #34425f; border-radius: 6px; font-weight: 600;
+      .foot { position: sticky; bottom: -16px; display: block; margin: 0 -16px -16px; padding: 14px 16px 16px; background: #0b1020; }      /* bleibt beim Scrollen sichtbar */
+      .ok { display: block; padding: 8px 12px; background: #1b2742; border: 1px solid #34425f; border-radius: 6px; font-weight: 600;
         text-align: center; cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
       .ok:hover { background: #24345a; border-color: #6a7fae; }
       .spin { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #34425f; border-top-color: #8ea2d0; }
@@ -1588,6 +1590,8 @@ function makeMovable(host, wrap, btn) {
 
   btn.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !e.isPrimary) return;
+    const inner = e.target;                // Rollbalken der Patch Notes: nicht verschieben
+    if (inner.classList.contains("notes") && (e.offsetX < 0 || e.offsetX >= inner.clientWidth)) return;
     const r = btn.getBoundingClientRect();
     grab = { id: e.pointerId, x: e.clientX, y: e.clientY, fx: (e.clientX - r.left) / r.width, oy: e.clientY - r.top, moved: false };
     btn.setPointerCapture(e.pointerId);

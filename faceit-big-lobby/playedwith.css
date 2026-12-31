@@ -1,0 +1,102 @@
+/* Matchroom: Elo unter dem Level, daneben das Zeichen für gemeinsame Matches und das Fenster dazu. Beides setzt playedwith.js,
+   das Fenster sieht aus wie das der Maps (winrate.css). */
+[class*="ListContentPlayer__Holder"]:has(> .convert-lobby-mate) { position: relative; }
+/* Rechts in der Spielerkarte steht die Elo unter dem Level oder Ranglistenplatz, Faceits kleines Linien-Zeichen davor fällt weg.
+   Links davon, wo sonst die Elo steht, ist Platz für das Zeichen, aber nur wenn es eingeschaltet ist. Gilt für alle Karten, damit alles auf einer Linie steht. */
+[class*="Roster__Group"] [class*="EndSlotContainer"] {
+  display: grid;
+  grid-template-columns: auto minmax(36px, auto);
+  grid-template-rows: 32px 16px;
+  column-gap: 4px;
+  align-items: center;
+  justify-items: center;
+  width: max-content;    /* sonst ragt ein Ranglistenplatz über die Spalte hinaus */
+  height: 48px;
+  margin: -4px 0;
+}
+[data-lobby-mates] [class*="Roster__Group"] [class*="EndSlotContainer"] { grid-template-columns: minmax(44px, auto) minmax(36px, auto); }
+[class*="Roster__Group"] [class*="EndSlotContainer"][class] > [class*="StyledHolder"] { display: none !important; }
+[class*="Roster__Group"] [class*="EndSlotContainer"] > * { grid-area: 1 / 2; margin: 0 !important; }    /* ohne Faceits Abstand rechts, sonst säße die Elo nicht mittig unter dem Level */
+[class*="Roster__Group"] [class*="EndSlotContainer"] > [class*="TextBlock__Holder"] { grid-area: 2 / 2; }
+[class*="Roster__Group"] [class*="EndSlotContainer"] > [class*="ReportOptionsContainer"] { grid-area: 1 / 1 / -1 / -1; }
+[class*="Roster__Group"] [class*="EndSlotContainer"] > [class*="Tag__"] { grid-area: 1 / 1 / 3 / 2; }    /* "Aussteiger" */
+/* Das Zeichen, rechts oben daneben die Anzahl der Matches */
+.convert-lobby-mate {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  grid-template-columns: 18px auto;
+  align-items: end;
+  box-sizing: border-box;
+  width: 44px;
+  height: 20px;
+  padding-left: 6px;    /* Abstand zu Avg. Kills */
+  transform: translate(-50%, -50%);
+  direction: ltr;
+  color: #f1f1f1;
+  cursor: default;
+  transition: color .16s ease;
+}
+.convert-lobby-mate::after { content: ""; position: absolute; inset: -6px 0; }    /* leichter treffen */
+.convert-lobby-mate:hover { color: #fff; }
+.convert-lobby-mate svg { display: block; width: 18px; height: 18px; }
+.convert-lobby-mate b { align-self: start; margin-left: -1px; font-size: 12px; font-weight: 700; line-height: 10px; font-variant-numeric: tabular-nums; }
+/* "Aussteiger" steht dort, wo sonst das Zeichen ist: kleiner, damit es Avg. Kills nicht berührt.
+   In anderen Sprachen kann das Wort länger sein, dann wird es gekürzt. */
+[class*="Roster__Group"] [class*="EndSlotContainer"] > [class*="Tag__"] { box-sizing: border-box; max-width: 70px; height: 18px; padding: 0 5px; overflow: hidden; }
+[class*="Roster__Group"] [class*="EndSlotContainer"] > [class*="Tag__"] [class*="Notification"] {
+  overflow: hidden;
+  font-size: 9px;
+  line-height: 18px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Gibt es dort auch das Zeichen, liegt das Wort darüber: niedriger und halb durchsichtig, damit man das Zeichen dahinter sieht. */
+[class*="ListContentPlayer__Holder"]:has(> .convert-lobby-mate) [class*="EndSlotContainer"] > [class*="Tag__"] {
+  position: relative;
+  z-index: 3;
+  height: 14px;
+  background: rgba(71, 14, 14, .55);
+  text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000;
+  pointer-events: none;    /* das Zeichen dahinter soll sein Fenster öffnen */
+}
+[class*="ListContentPlayer__Holder"]:has(> .convert-lobby-mate) [class*="EndSlotContainer"] > [class*="Tag__"] [class*="Notification"] { line-height: 14px; }
+/* Bei Aussteigern lässt Faceit die Elo weg, playedwith.js setzt sie ein. Schrift wie bei Faceit. */
+[class*="Roster__Group"] [class*="EndSlotContainer"] > .convert-lobby-leaver-elo { grid-area: 2 / 2; font-family: geistSans, Geist, sans-serif; font-size: 14px; font-weight: 400; line-height: 20px; letter-spacing: .28px; color: #a7a7a7; }
+/* Nach dem Match zeigt Faceit beim Überfahren hier drei Knöpfe (je 32px, 8px Abstand). Das Zeichen wird dann zum vierten Knopf links daneben,
+   auch bei Aussteigern. Die Wörter "Avg. Kills" und "ADR" sind so lange weg, sonst bleiben am Rand halbe Buchstaben stehen.
+   Auch die Zahlen gehen weg, wenn der Knopf auf ihnen liegt (data-lobby-covered setzt playedwith.js). */
+@media (hover: hover) and (pointer: fine) {
+  [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button) > .convert-lobby-mate {
+    top: calc(50% - 1.5px);
+    left: auto !important;
+    right: 128px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 4px;
+    background: #383838;
+    box-shadow: 0 0 0 4px #242424;
+    transform: translateY(-50%);
+    color: #f1f1f1;
+    transition: none;
+  }
+  [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button) > .convert-lobby-mate:hover { background: #5d5d5d; }
+  [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button) > .convert-lobby-mate svg { flex: none; position: absolute; left: 3px; bottom: 0; width: 23px; height: 23px; }
+  [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button) > .convert-lobby-mate b { position: absolute; top: 3px; right: 3px; margin: 0; font-size: 10px; line-height: 8px; }
+  [dir="rtl"] [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button) > .convert-lobby-mate { right: auto; left: 128px !important; }
+  [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button):has(> .convert-lobby-mate) .convert-lobby-stats { color: transparent; }
+  [class*="StyledListContentPlayer"]:hover [class*="ListContentPlayer__Holder"]:has([data-has-report-actions="true"] [class*="ReportOptionsContainer"] button):has(> .convert-lobby-mate) .convert-lobby-stats[data-lobby-covered] { visibility: hidden; }
+}
+.convert-lobby-winrate.convert-lobby-mates { width: 350px; }
+.convert-lobby-mates [data-part="head"] { gap: 12px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid #333; }
+.convert-lobby-mates [data-part="info"] { white-space: nowrap; }
+.convert-lobby-mates [data-part="day"] { white-space: nowrap; font-size: 12px; color: #a3a3a3; font-variant-numeric: tabular-nums; }
+.convert-lobby-mates [data-part="side"] { width: 74px; padding-inline-start: 12px; box-sizing: border-box; white-space: nowrap; font-size: 12px; color: #a3a3a3; }
+.convert-lobby-mates [data-part="result"] { width: 82px; white-space: nowrap; text-align: end; }
+.convert-lobby-mates [data-part="more"] { font-size: 12px; color: #a3a3a3; }

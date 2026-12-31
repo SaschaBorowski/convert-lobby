@@ -1,0 +1,21 @@
+/* Faceits Seitenleiste: der Eintrag "Match History" in den Farben des Plugins (wie der Logo-Button in content.js).
+   Größe, Schrift und Abstände kommen weiter von Faceit, den Eintrag selbst setzt matchhistory.js. */
+a[data-convert-lobby-history] {
+  background: #1b2742 !important;
+  box-shadow: inset 0 0 0 1px #4d6296;
+  color: #fff !important;
+  transition: background-color .2s ease, box-shadow .2s ease;
+}
+a[data-convert-lobby-history] :is(span, svg) { color: #fff !important; }
+a[data-convert-lobby-history] svg { transform: none !important; }    /* Logo auf Arabisch nicht spiegeln */
+a[data-convert-lobby-history]::before { background: #fff !important; }    /* Faceits Strich an der offenen Seite, sonst orange */
+a[data-convert-lobby-history]:hover {
+  background: #24345a !important;
+  box-shadow: inset 0 0 0 1px #8ea2d0;
+}
+a[data-convert-lobby-history]:focus-visible { outline: 2px solid #8ea2d0; outline-offset: 2px; }
+/* Die Seite ist gerade offen */
+a[data-convert-lobby-history][aria-current="page"] {
+  background: #2f4476 !important;
+  box-shadow: inset 0 0 0 1px #8ea2d0;
+}

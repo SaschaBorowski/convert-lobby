@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Elobrother - FACEIT",
-  "version": "0.1.102",
+  "version": "0.1.123",
   "description": "Turn your CS2 party into a club lobby in one click. Add private notes on players and get a clean FACEIT matchroom with key stats.",
   "permissions": [
     "storage",
@@ -29,7 +29,9 @@
         "flags.css",
         "teamelo.css",
         "totalmatches.css",
-        "winrate.css"
+        "winrate.css",
+        "playedwith.css",
+        "matchhistory.css"
       ],
       "js": [
         "texts.js",
@@ -45,10 +47,22 @@
         "teamelo.js",
         "totalmatches.js",
         "winrate.js",
+        "playedwith.js",
         "news.js",
-        "whatsnew.js"
+        "whatsnew.js",
+        "matchhistory.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.faceit.com/*"
+      ],
+      "js": [
+        "matchhistory-click.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
     }
   ],
   "web_accessible_resources": [

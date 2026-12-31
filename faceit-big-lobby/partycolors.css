@@ -18,8 +18,8 @@
 [class*="RosterParty__PartyConnector"]::before { width: 2px !important; }
 [class*="RosterParty__PartyConnector"]::after { height: 2px !important; }
 
-/* Etwas mehr Abstand zwischen den Spielern: 14px statt Faceits 8px, innerhalb und außerhalb von Partys gleich.
+/* Etwas mehr Abstand zwischen den Spielern: 17px statt Faceits 8px, innerhalb und außerhalb von Partys gleich.
    Die Überschrift "Players" behält ihren Abstand. Faceits Party-Linien sind lang genug dafür. */
-[class*="Roster__Group"] { gap: 14px !important; }
-[class*="Roster__Group"] > [class*="Roster__Title"] { margin-bottom: -6px; }
-[class*="RosterParty__Container"] > :not(:last-child) { margin-bottom: 14px !important; }
+[class*="Roster__Group"] { gap: 17px !important; }
+[class*="Roster__Group"] > [class*="Roster__Title"] { margin-bottom: -9px; }
+[class*="RosterParty__Container"] > :not(:last-child) { margin-bottom: 17px !important; }

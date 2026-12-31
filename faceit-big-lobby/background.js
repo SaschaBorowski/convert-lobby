@@ -55,5 +55,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 importScripts("news.js");
 const isOlder = (a, b) => a.localeCompare(b, "en", { numeric: true }) < 0;
 chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
-  if (reason === "update" && isOlder(previousVersion, NEWS.version)) chrome.storage.local.set({ news: NEWS.version });
+  if (reason !== "update") return;
+  const added = NEWS.filter((entry) => isOlder(previousVersion, entry.version));
+  if (!added.length) return;
+  chrome.storage.local.get("news").then(({ news }) => {      // Ungelesenes von früheren Updates bleibt dabei
+    const unread = new Set([...unreadNews(news), ...added].map((entry) => entry.version));
+    return chrome.storage.local.set({ news: [...unread] });
+  });
 });
